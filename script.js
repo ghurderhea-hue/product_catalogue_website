@@ -1,10 +1,16 @@
 
 // ==========================================
 // CATALOG+ PRODUCT CATALOGUE
-// WITH PERMANENT LOCAL STORAGE
 // ==========================================
 
+// GOOGLE APPS SCRIPT CONNECTION
+const GOOGLE_APPS_SCRIPT_URL =
+"https://script.google.com/macros/s/AKfycbys3qlxsnjqJvxZXYmRO4-tIIzQogTOlRcPIyLJOD72H8NIi_ZE2eNRY7QeQW5WdUTaoQ/exec";
+
+
+// ==========================================
 // DEFAULT PRODUCTS
+// ==========================================
 
 const defaultProducts = [
     {
@@ -35,22 +41,19 @@ const defaultProducts = [
 
 
 // ==========================================
-// LOAD AND SAVE PRODUCTS
+// LOCAL STORAGE
 // ==========================================
 
 function loadProducts() {
     try {
-        const savedProducts = localStorage.getItem("catalogPlusProducts");
+        const saved = localStorage.getItem("catalogPlusProducts");
 
-        if (savedProducts !== null) {
-            const parsedProducts = JSON.parse(savedProducts);
-
-            if (Array.isArray(parsedProducts)) {
-                return parsedProducts;
-            }
+        if (saved !== null) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
         }
     } catch (error) {
-        console.error("Could not load saved products:", error);
+        console.error("Loading error:", error);
     }
 
     return [...defaultProducts];
@@ -65,19 +68,18 @@ function saveProducts() {
             JSON.stringify(products)
         );
     } catch (error) {
-        alert("Products could not be saved in this browser.");
         console.error(error);
+        alert("Could not save products in this browser.");
     }
 }
 
-// Save the initial sample catalogue if needed
 if (localStorage.getItem("catalogPlusProducts") === null) {
     saveProducts();
 }
 
 
 // ==========================================
-// SELECT HTML ELEMENTS
+// HTML ELEMENTS
 // ==========================================
 
 const productGrid = document.getElementById("product-grid");
@@ -92,12 +94,10 @@ const productForm = document.getElementById("product-form");
 // ==========================================
 
 function displayProducts() {
-
     const searchText = searchInput.value.toLowerCase().trim();
     const selectedCategory = categoryFilter.value;
 
     const filteredProducts = products.filter(product => {
-
         const matchesSearch =
             product.name.toLowerCase().includes(searchText) ||
             product.description.toLowerCase().includes(searchText);
@@ -123,7 +123,6 @@ function displayProducts() {
     }
 
     filteredProducts.forEach(product => {
-
         const card = document.createElement("article");
         card.className = "product-card";
 
@@ -134,7 +133,7 @@ function displayProducts() {
             image.alt = product.name;
             image.loading = "lazy";
 
-            image.onerror = function () {
+            image.onerror = function() {
                 this.style.display = "none";
             };
 
@@ -171,20 +170,18 @@ function displayProducts() {
 
 
 // ==========================================
-// SEARCH AND CATEGORY FILTER
+// SEARCH AND FILTER
 // ==========================================
 
 searchInput.addEventListener("input", displayProducts);
-
 categoryFilter.addEventListener("change", displayProducts);
 
 
 // ==========================================
-// ADD NEW PRODUCT
+// ADD PRODUCT TO WEBSITE AND GOOGLE SHEETS
 // ==========================================
 
-productForm.addEventListener("submit", function(event) {
-
+productForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const name =
@@ -201,7 +198,6 @@ productForm.addEventListener("submit", function(event) {
 
     if (!name || !description ||
         !Number.isFinite(price) || price <= 0 || !category) {
-
         alert("Please enter valid product details.");
         return;
     }
@@ -212,57 +208,6 @@ productForm.addEventListener("submit", function(event) {
         description: description,
         price: price,
         category: category,
-        image: ""
-    };
-
-    products.push(newProduct);
-
-    // SAVE PRODUCT PERMANENTLY
-    saveProducts();
-
-    productForm.reset();
-    searchInput.value = "";
-    categoryFilter.value = "all";
-
-    displayProducts();
-
-    alert("Product added and saved successfully!");
-});
-
-
-// ==========================================
-// SMART PRODUCT DESCRIPTION GENERATOR
-// ==========================================
-
-
-const GOOGLE_APPS_SCRIPT_URL =
-const GOOGLE_APPS_SCRIPT_URL =
-"https://script.google.com/macros/s/AKfycbys3qlxsnjqJvxZXYmRO4-tIIzQogTOlRcPIyLJOD72H8NIi_ZE2eNRY7QeQW5WdUTaoQ/exec";
-
-productForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const name = document.getElementById("product-name").value.trim();
-    const description = document.getElementById("product-description").value.trim();
-    const price = Number(document.getElementById("product-price").value);
-    const category = document.getElementById("product-category").value;
-
-    if (!name || !description || !Number.isFinite(price) || price <= 0 || !category) {
-    alert(
-        "Name: " + name +
-        "\nDescription: " + description +
-        "\nPrice: " + price +
-        "\nCategory: " + category
-    );
-    return;
-}
-
-    const newProduct = {
-        id: Date.now(),
-        name,
-        description,
-        price,
-        category,
         image: ""
     };
 
@@ -280,10 +225,10 @@ productForm.addEventListener("submit", async function(event) {
                 "Content-Type": "text/plain;charset=utf-8"
             },
             body: JSON.stringify({
-                name,
-                description,
-                price,
-                category
+                name: name,
+                description: description,
+                price: price,
+                category: category
             })
         });
 
@@ -293,18 +238,55 @@ productForm.addEventListener("submit", async function(event) {
         productForm.reset();
         searchInput.value = "";
         categoryFilter.value = "all";
+
         displayProducts();
 
-        alert("Product request sent! Check Google Sheets and Gmail to verify it was received.");
+        alert(
+            "Product request sent. Check Google Sheets to confirm it was saved."
+        );
 
     } catch (error) {
-        console.error(error);
-        alert("Could not send product. Please try again.");
+        console.error("Product submission error:", error);
+
+        alert(
+            "Could not send the product. Please check your internet connection."
+        );
+
     } finally {
         if (submitButton) submitButton.disabled = false;
     }
 });
 
+
+// ==========================================
+// SMART PRODUCT DESCRIPTION GENERATOR
+// ==========================================
+
+const descriptionButton =
+    document.getElementById("generate-description");
+
+const descriptionOutput =
+    document.getElementById("description-output");
+
+descriptionButton.addEventListener("click", function() {
+    const name =
+        document.getElementById("ai-product-name").value.trim();
+
+    const features =
+        document.getElementById("ai-product-features").value.trim();
+
+    if (!name || !features) {
+        alert("Please enter the product name and features.");
+        return;
+    }
+
+    const description =
+        `Discover the ${name}, designed to make your everyday life easier. ` +
+        `Featuring ${features}, this product combines practicality, ` +
+        `quality and convenience. Make it a part of your everyday essentials today!`;
+
+    descriptionOutput.textContent = description;
+});
 
 
 // ==========================================
@@ -312,22 +294,21 @@ productForm.addEventListener("submit", async function(event) {
 // ==========================================
 
 document.getElementById("copy-description")
-    .addEventListener("click", async function() {
+.addEventListener("click", async function() {
+    const text = descriptionOutput.textContent;
 
-        const text = descriptionOutput.textContent;
+    if (text === "Your product description will appear here.") {
+        alert("Generate a description first.");
+        return;
+    }
 
-        if (text === "Your product description will appear here.") {
-            alert("Generate a description first.");
-            return;
-        }
-
-        try {
-            await navigator.clipboard.writeText(text);
-            alert("Description copied successfully!");
-        } catch (error) {
-            alert("Copy unavailable. Please copy the text manually.");
-        }
-    });
+    try {
+        await navigator.clipboard.writeText(text);
+        alert("Description copied successfully!");
+    } catch (error) {
+        alert("Copy unavailable. Please copy manually.");
+    }
+});
 
 
 // ==========================================
@@ -341,7 +322,6 @@ const campaignOutput =
     document.getElementById("campaign-output");
 
 campaignButton.addEventListener("click", function() {
-
     const product =
         document.getElementById("campaign-product").value.trim();
 
@@ -357,7 +337,6 @@ campaignButton.addEventListener("click", function() {
     }
 
     const campaignIdeas = {
-
         "Brand Awareness":
             "Introduce your product through informative posts, product highlights and brand storytelling.",
 
@@ -392,7 +371,8 @@ campaignButton.addEventListener("click", function() {
     platformHeading.textContent = "Suggested Platforms";
 
     const platforms = document.createElement("p");
-    platforms.textContent = "Instagram, Facebook and WhatsApp.";
+    platforms.textContent =
+        "Instagram, Facebook and WhatsApp.";
 
     campaignOutput.append(
         heading,
