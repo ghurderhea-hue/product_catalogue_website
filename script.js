@@ -236,6 +236,7 @@ productForm.addEventListener("submit", function(event) {
 
 
 const GOOGLE_APPS_SCRIPT_URL =
+const GOOGLE_APPS_SCRIPT_URL =
 "https://script.google.com/macros/s/AKfycbys3qlxsnjqJvxZXYmRO4-tIIzQogTOlRcPIyLJOD72H8NIi_ZE2eNRY7QeQW5WdUTaoQ/exec";
 
 productForm.addEventListener("submit", async function(event) {
