@@ -247,9 +247,14 @@ productForm.addEventListener("submit", async function(event) {
     const category = document.getElementById("product-category").value;
 
     if (!name || !description || !Number.isFinite(price) || price <= 0 || !category) {
-        alert("Please enter valid product details.");
-        return;
-    }
+    alert(
+        "Name: " + name +
+        "\nDescription: " + description +
+        "\nPrice: " + price +
+        "\nCategory: " + category
+    );
+    return;
+}
 
     const newProduct = {
         id: Date.now(),
