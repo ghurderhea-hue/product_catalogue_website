@@ -234,32 +234,71 @@ productForm.addEventListener("submit", function(event) {
 // SMART PRODUCT DESCRIPTION GENERATOR
 // ==========================================
 
-const descriptionButton =
-    document.getElementById("generate-description");
 
-const descriptionOutput =
-    document.getElementById("description-output");
+const GOOGLE_APPS_SCRIPT_URL =
+"https://script.google.com/macros/s/AKfycbys3qlxsnjqJvxZXYmRO4-tIIzQogTOlRcPIyLJOD72H8NIi_ZE2eNRY7QeQW5WdUTaoQ/exec";
 
-descriptionButton.addEventListener("click", function() {
+productForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
-    const name =
-        document.getElementById("ai-product-name").value.trim();
+    const name = document.getElementById("product-name").value.trim();
+    const description = document.getElementById("product-description").value.trim();
+    const price = Number(document.getElementById("product-price").value);
+    const category = document.getElementById("product-category").value;
 
-    const features =
-        document.getElementById("ai-product-features").value.trim();
-
-    if (!name || !features) {
-        alert("Please enter the product name and features.");
+    if (!name || !description || !Number.isFinite(price) || price <= 0 || !category) {
+        alert("Please enter valid product details.");
         return;
     }
 
-    const description =
-        `Discover the ${name}, designed to make your everyday life easier. ` +
-        `Featuring ${features}, this product combines practicality, ` +
-        `quality and convenience. Make it a part of your everyday essentials today!`;
+    const newProduct = {
+        id: Date.now(),
+        name,
+        description,
+        price,
+        category,
+        image: ""
+    };
 
-    descriptionOutput.textContent = description;
+    const submitButton = productForm.querySelector(
+        'button[type="submit"], input[type="submit"]'
+    );
+
+    if (submitButton) submitButton.disabled = true;
+
+    try {
+        await fetch(GOOGLE_APPS_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify({
+                name,
+                description,
+                price,
+                category
+            })
+        });
+
+        products.push(newProduct);
+        saveProducts();
+
+        productForm.reset();
+        searchInput.value = "";
+        categoryFilter.value = "all";
+        displayProducts();
+
+        alert("Product request sent! Check Google Sheets and Gmail to verify it was received.");
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not send product. Please try again.");
+    } finally {
+        if (submitButton) submitButton.disabled = false;
+    }
 });
+
 
 
 // ==========================================
